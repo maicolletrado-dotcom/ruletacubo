@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruleta del sorteo</title>
+<meta name="claude:search" content="Ruleta de nombres para sorteos en español. La administradora entra con una clave, escribe el premio, gira la ruleta y guarda la lista de ganadores; también activa, agrega o quita participantes. Rueda de colores de feria sobre fondo amarillo. También: rifa, tómbola, wheel of names, spin the wheel.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito+Sans:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffc83a,#2b1033);--ink:light-dark(#2b1033,#fff1d6);--card:light-dark(#fff8e8,#3d1b47);--line:light-dark(#2b103333,#fff1d633);--red:#d0184f;--soft:light-dark(#5c4060,#d9bfd6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Lilita One","Arial Black",sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:24px}p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:2px solid var(--ink);border-radius:12px;background:transparent;font-weight:800;cursor:pointer}
+button.main{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+input:not([type=checkbox]),textarea{width:100%;min-height:44px;padding:9px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);background:light-dark(#fff,#2b1033)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--red);flex:none;margin:0}
+label{font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;max-width:1240px;margin:auto;padding:20px 16px 8px}
+h1{font-size:clamp(32px,5vw,50px);overflow-wrap:anywhere}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;max-width:1240px;margin:auto;padding:8px 16px 48px}
+.stage{text-align:center}
+.wheel{position:relative;width:min(100%,720px,82vh);min-width:min(100%,320px);aspect-ratio:1;margin:12px auto 16px;padding:14px;border-radius:50%;background:#2b1033;box-shadow:0 10px 0 #0003}
+.wheel canvas{display:block;width:100%;height:100%;border-radius:50%;will-change:transform}
+.pin{position:absolute;right:-8px;top:50%;width:46px;height:44px;margin-top:-22px;background:#fff;clip-path:polygon(0 50%,100% 0,100% 100%);z-index:2}
+.pin::after{content:"";position:absolute;inset:6px 5px 6px 12px;background:var(--red);clip-path:inherit}
+#hub{position:absolute;left:50%;top:50%;width:21%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:5px solid #2b1033;background:#ffc83a;color:#2b1033;padding:0;font:400 clamp(14px,3.6vw,27px)/1 "Lilita One","Arial Black",sans-serif}
+#hub:disabled{opacity:1}
+#prizeShow{font-size:clamp(20px,3vw,28px);overflow-wrap:anywhere}
+@media(min-width:960px){main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start}}
+</style>
+<header>
+  <h1 id="title">Gran sorteo</h1>
+  <button id="access">Entrar como administradora</button>
+</header>
+<main>
+  <section class="stage" aria-label="Ruleta">
+    <p id="prizeShow" class="big"></p>
+    <div class="wheel"><canvas id="cv" role="img" aria-label="Ruleta con los nombres de los participantes"></canvas><span class="pin"></span><button id="hub">Girar</button></div>
+    <p id="count" aria-live="polite"></p>
+  </section>
+
+  <style>
+  .side{display:grid;gap:16px}
+  .card{background:var(--card);border-radius:20px;padding:18px;display:grid;gap:12px}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .row>input:not([type=checkbox]){flex:1 1 160px;width:auto}
+  .chk{display:flex;gap:10px;align-items:center;min-height:44px}
+  ul,ol{list-style:none;margin:0;padding:0}
+  li{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+  li>label,li>div{flex:1;display:flex;gap:10px;align-items:center;min-height:44px;overflow-wrap:anywhere}
+  li small{display:block;font-size:13px;font-weight:400;color:var(--soft)}
+  li button{border:0;padding:8px;font-size:14px;text-decoration:underline}
+  li .off{opacity:.6}
+  #people{max-height:420px;overflow-y:auto}
+  .note{color:var(--soft);font-size:14px}
+  details summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+  details>div{display:grid;gap:10px}
+  </style>
+  <div class="side">
+    <section class="card" id="draw" hidden>
+      <h2>Panel de administradora</h2>
+      <div><label for="prize">Premio de este giro</label><input id="prize" maxlength="80" placeholder="Por ejemplo: ancheta" autocomplete="off"></div>
+      <button id="spin" class="main">Girar la ruleta</button>
+      <p class="note">Quien gana sale de la ruleta. Si anulas su giro, vuelve a entrar.</p>
+      <label class="chk"><input type="checkbox" id="sound">Sonido</label>
+    </section>
+
+    <section class="card">
+      <h2>Ganadores</h2>
+      <p id="noWin">Todavía no hay ganadores.</p>
+      <ol id="wins"></ol>
+      <div class="row" id="winTools" hidden><button id="copy">Copiar lista</button><button id="reset">Borrar ganadores</button></div>
+    </section>
+
+    <section class="card" id="list" hidden>
+      <h2>Participantes</h2>
+      <p class="note">Solo las personas marcadas entran en la ruleta.</p>
+      <input id="find" type="search" placeholder="Buscar nombre o área" aria-label="Buscar nombre o área">
+      <ul id="people"></ul>
+      <div class="row"><button id="all">Marcar todos</button><button id="none">Desmarcar todos</button></div>
+      <div><label for="add">Agregar personas (una por línea)</label><textarea id="add" rows="2"></textarea></div>
+      <button id="addBtn">Agregar</button>
+    </section>
+
+    <section class="card" id="conf" hidden>
+      <details><summary>Ajustes</summary><div>
+        <label for="name">Título del sorteo</label><input id="name" maxlength="60" autocomplete="off">
+        <form id="keyForm"><label for="newpass">Nueva clave (mínimo 4 caracteres)</label><div class="row"><input id="newpass" type="password" autocomplete="new-password"><button>Cambiar clave</button></div></form>
+        <button id="restore">Volver a la lista original</button>
+        <p class="note">La lista, los ganadores y la clave se guardan solo en este navegador.</p>
+      </div></details>
+    </section>
+  </div>
+</main>
+
+<style>
+dialog{border:0;border-radius:24px;padding:26px 22px;width:min(520px,calc(100vw - 32px));background:var(--card);color:var(--ink);text-align:center;overflow:hidden}
+dialog::backdrop{background:#2b1033cc}
+#login form{display:grid;gap:12px;text-align:left}
+#won{background:#d0184f;color:#fff}
+#won .big{font-size:clamp(38px,9vw,60px);margin:10px 0;overflow-wrap:anywhere}
+#won p{font-size:18px}#won .row{justify-content:center;margin-top:20px;position:relative}
+#won button{border-color:#fff}#won button.main{background:#ffc83a;border-color:#ffc83a;color:#2b1033}
+#won :focus-visible{outline-color:#fff}
+#conf2{position:absolute;inset:0;pointer-events:none}
+#conf2 i{position:absolute;top:-16px;width:9px;height:14px;animation:fall 3s linear both}
+@keyframes fall{to{transform:translateY(620px) rotate(720deg)}}
+#toast{position:fixed;left:50%;bottom:20px;translate:-50% 0;display:flex;gap:12px;align-items:center;background:#2b1033;color:#fff1d6;border:2px solid #fff1d6;padding:8px 18px;border-radius:14px;max-width:calc(100vw - 32px);width:max-content;z-index:9}
+#toast button{border:0;text-decoration:underline;padding:4px}
+</style>
+<dialog id="login" aria-labelledby="lt"><form>
+  <h2 id="lt">Entrar como administradora</h2>
+  <label for="pass">Clave</label><input id="pass" type="password" autocomplete="current-password">
+  <p id="bad" role="alert" hidden>Esa clave no es correcta.</p>
+  <div class="row"><button class="main">Entrar</button><button type="button" id="cancel">Cancelar</button></div>
+</form></dialog>
+<dialog id="won" aria-labelledby="wn">
+  <div id="conf2" aria-hidden="true"></div>
+  <p>Y la suerte es para</p><div id="wn" class="big"></div><p id="wp"></p>
+  <div class="row"><button class="main" id="ok">Aceptar</button><button id="void">Anular este giro</button></div>
+</dialog>
+<div id="toast" role="status" hidden><span></span><button hidden>Deshacer</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const KEYHASH='1y494prllrc3v';
+// Lista inicial: [área, participan, no participan]
+const BASE=[
+['Eventos',['Rafael Ruiz','Andres Corredor','Maria Teresa Sierra','Jessika Guerrero','Camila Aponte'],['Leidy Martinez','Jimmy Paez','Edgar Valderrama','Julian Medina']],
+['Barra de bocados',['Valentina Avila','Alexandra Prieto','Juan Reyes','Johana Monroy','Cesar Guayara'],[]],
+['Concepta',['Angie Gamba','Yurany Rivas'],[]],
+['Táctica-Bolera',['Nelson Reyes','Mayra Alexandra Pinzon'],[]],
+['Bolera',['Adriana Salcedo','Maria Rodriguez','Carolina Beltran'],['Jhon Rodriguez']],
+['Auto',['Alexander Ramos','Alejandra Sanchez','William Huertas'],[]],
+['Restaurante Café',['Sergio Ramirez','Viviana Moreno','German Velasco','Jaime Vargas','Paola Hernandez','Giovanny Rodriguez','Leidy Pinzon','Willian Paez','Jinneth Ulloa','Nidia Carolina Leal','Viviana Sanchez','Arceliano Stiven Amaya'],[]],
+['Punto 4to piso',['Edit Angel','Maricelin Rodriguez'],['Janeth Rodriguez','Yenny Ruiz']],
+['Autoservicio',['Sofia Aponte','Leidy Acosta'],[]],
+['Café Hall',['Victoria Bustos','Yesenia Prieto','Martha Castañeda','Carlos Fontalvo'],[]]];
+const base=()=>{let id=0;return BASE.flatMap(([a,y,n])=>[...y.map(x=>[x,true]),...n.map(x=>[x,false])].map(([x,on])=>({id:'b'+id++,n:x,a,on})))};
+const hash=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(const c of 'ruleta:'+s){const k=c.codePointAt(0);a=Math.imul(a^k,2654435761);b=Math.imul(b^k,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return (b>>>0).toString(36)+(a>>>0).toString(36)};
+let S={title:'Gran sorteo',prize:'',sound:true,key:KEYHASH,people:base(),wins:[],draft:''};
+try{Object.assign(S,JSON.parse(localStorage.getItem('ruleta-v1')||'{}'))}catch{}
+const save=()=>{try{localStorage.setItem('ruleta-v1',JSON.stringify(S))}catch{}};
+let admin=false,busy=false,rot=0,pool=[],last=null;
+try{admin=sessionStorage.getItem('ruleta-admin')===S.key}catch{}
+
+const COL=[['#d0184f','#fff'],['#fff4dc','#2b1033'],['#08797e','#fff'],['#f47b20','#2b1033']];
+const cv=$('cv'),cx=cv.getContext('2d');
+const calcPool=()=>S.people.filter(p=>p.on&&!S.wins.some(w=>w.id===p.id));
+function paint(){
+  const W=cv.clientWidth;if(!W)return;
+  const d=Math.min(devicePixelRatio||1,2),R=W/2,n=pool.length,a=2*Math.PI/(n||1);
+  cv.width=cv.height=W*d;cx.setTransform(d,0,0,d,R*d,R*d);
+  if(!n){cx.fillStyle='#fff4dc';cx.beginPath();cx.arc(0,0,R,0,7);cx.fill();return}
+  pool.forEach((p,i)=>{
+    const c=COL[n%4===1&&i===n-1&&n>1?2:i%4];
+    cx.fillStyle=c[0];cx.beginPath();cx.moveTo(0,0);cx.arc(0,0,R,i*a,(i+1)*a);cx.fill();
+    cx.save();cx.rotate((i+.5)*a);cx.fillStyle=c[1];cx.textAlign='right';cx.textBaseline='middle';
+    // el tamaño se ajusta para que el nombre quepa entero dentro de su porción
+    const set=f=>cx.font=`800 ${f}px "Nunito Sans",system-ui,sans-serif`;set(100);
+    const k=cx.measureText(p.n).width/100;
+    set(Math.min(30,R*.09,R*.68/k,n<3?99:R*.955*a/(.78+k*a)));
+    cx.fillText(p.n,R*.955,0);cx.restore();
+  });
+}
+const turn=()=>cv.style.transform=`rotate(${rot}rad)`;
+const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
+function toast(m,undo){const t=$('toast');t.firstChild.textContent=m;const b=t.lastChild;b.hidden=!undo;b.onclick=()=>{undo();t.hidden=true;render()};t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,6000)}
+
+function render(){
+  save();pool=calcPool();paint();turn();
+  const n=pool.length;
+  $('title').textContent=S.title||'Gran sorteo';
+  $('prizeShow').textContent=S.prize?'Se sortea: '+S.prize:'';
+  $('count').textContent=n===1?'1 participante en la ruleta':n?n+' participantes en la ruleta':'No hay participantes en la ruleta';
+  for(const i of ['draw','list','conf'])$(i).hidden=!admin;
+  $('hub').disabled=busy||(admin&&!n);$('hub').textContent=admin?'Girar':'Sorteo';
+  $('spin').disabled=busy||!n;
+  $('access').textContent=admin?'Salir del panel':'Entrar como administradora';$('access').disabled=busy;
+  document.querySelectorAll('.side button:not(#spin),.side input,.side textarea').forEach(e=>e.disabled=busy);
+  $('sound').checked=S.sound;
+  for(const [i,k] of [['prize','prize'],['name','title'],['add','draft']])if(document.activeElement!==$(i))$(i).value=S[k];
+  // ganadores
+  $('noWin').hidden=!!S.wins.length;$('winTools').hidden=!admin||!S.wins.length;
+  $('wins').replaceChildren(...S.wins.map((w,i)=>{
+    const li=el('li'),d=el('div'),s=el('span');s.append(el('b',(i+1)+'. '+w.n),el('small',[w.prize,w.a,w.t].filter(Boolean).join(' · ')));d.append(s);li.append(d);
+    if(admin){const b=el('button','Anular');b.disabled=busy;b.setAttribute('aria-label','Anular a '+w.n);b.onclick=()=>{S.wins.splice(i,1);toast('Se anuló a '+w.n,()=>S.wins.splice(i,0,w));render()};li.append(b)}
+    return li}));
+  people();
+}
+const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function people(){
+  const q=plain($('find').value.trim()),ul=$('people'),y=ul.scrollTop;
+  ul.replaceChildren(...S.people.filter(p=>plain(p.n+' '+p.a).includes(q)).map(p=>{
+    const li=el('li'),l=el('label',null,p.on?'':'off'),c=el('input'),s=el('span',p.n);
+    const won=S.wins.some(w=>w.id===p.id);
+    s.append(el('small',[p.a,won&&'ya ganó',!p.on&&'no participa'].filter(Boolean).join(' · ')));
+    c.type='checkbox';c.id='p-'+p.id;c.checked=p.on;c.disabled=busy;c.onchange=()=>{p.on=c.checked;render();$('p-'+p.id)?.focus()};
+    const b=el('button','Quitar');b.disabled=busy;b.setAttribute('aria-label','Quitar a '+p.n);
+    b.onclick=()=>{const i=S.people.indexOf(p);S.people.splice(i,1);toast('Se quitó a '+p.n,()=>S.people.splice(i,0,p));render()};
+    l.append(c,s);li.append(l,b);return li}));
+  if(!ul.children.length)ul.append(el('li','Nadie coincide con la búsqueda.'));
+  ul.scrollTop=y;
+}
+
+// azar criptográfico, sin sesgo
+const pick=n=>{const u=new Uint32Array(1),m=2**32-2**32%n;do crypto.getRandomValues(u);while(u[0]>=m);return u[0]%n};
+let ac;
+function beep(f,t=0,len=.04,v=.12){if(!S.sound||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+len);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+len)}
+function spin(){
+  if(!admin||busy)return;
+  pool=calcPool();const n=pool.length;if(!n)return;
+  try{ac??=new AudioContext();ac.resume()}catch{}
+  const w=pool[pick(n)],i=pool.indexOf(w),a=2*Math.PI/n,T=2*Math.PI;
+  busy=true;render();
+  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  document.querySelector('.stage').scrollIntoView({behavior:calm?'auto':'smooth',block:'start'});
+  const from=rot,goal=-(i+.15+Math.random()*.7)*a;
+  const to=from+(calm?0:T*8)+(((goal-from)%T)+T)%T,ms=calm?300:8000;
+  let t0,seg=0;
+  const step=t=>{
+    t0??=t;const k=Math.min(1,(t-t0)/ms);rot=from+(to-from)*(1-(1-k)**4);turn();
+    const s=Math.floor(rot/a);if(s!==seg){seg=s;beep(900)}
+    if(k<1)return requestAnimationFrame(step);
+    rot=to%T;setTimeout(()=>done(w),calm?0:500);
+  };requestAnimationFrame(step);
+}
+function done(w){
+  last={id:w.id,n:w.n,a:w.a,prize:S.prize.trim(),t:new Date().toLocaleString('es-CO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})};
+  S.wins.push(last);save();
+  $('wn').textContent=w.n;$('wp').textContent=[last.prize&&'Gana: '+last.prize,w.a].filter(Boolean).join(' · ');
+  $('conf2').innerHTML=Array.from({length:50},()=>`<i style="left:${Math.random()*100}%;background:${['#ffc83a','#fff4dc','#16b5b0','#f47b20'][Math.random()*4|0]};animation-delay:${Math.random()*1.5}s"></i>`).join('');
+  [523,659,784,1047].forEach((f,i)=>beep(f,i*.14,.35,.2));
+  $('won').showModal();
+}
+$('won').addEventListener('close',()=>{busy=false;render()});
+$('ok').onclick=()=>$('won').close();
+$('void').onclick=()=>{S.wins=S.wins.filter(w=>w!==last);$('won').close();toast('Giro anulado')};
+
+const openLogin=()=>{$('bad').hidden=true;$('pass').value='';$('login').showModal();$('pass').focus()};
+$('hub').onclick=()=>admin?spin():openLogin();
+$('spin').onclick=spin;
+const setAdmin=v=>{admin=v;try{v?sessionStorage.setItem('ruleta-admin',S.key):sessionStorage.removeItem('ruleta-admin')}catch{}render()};
+$('access').onclick=()=>admin?setAdmin(false):openLogin();
+$('cancel').onclick=()=>$('login').close();
+$('login').querySelector('form').onsubmit=e=>{e.preventDefault();if(hash($('pass').value.trim())===S.key){$('login').close();setAdmin(true)}else{$('bad').hidden=false;$('pass').select()}};
+$('keyForm').onsubmit=e=>{e.preventDefault();const v=$('newpass').value.trim();if(v.length<4)return toast('La clave debe tener al menos 4 caracteres');S.key=hash(v);$('newpass').value='';setAdmin(true);toast('Clave cambiada en este navegador')};
+
+$('prize').oninput=e=>{S.prize=e.target.value;save();$('prizeShow').textContent=S.prize?'Se sortea: '+S.prize:''};
+$('name').oninput=e=>{S.title=e.target.value;save();$('title').textContent=S.title||'Gran sorteo'};
+$('add').oninput=e=>{S.draft=e.target.value;save()};
+$('sound').onchange=e=>{S.sound=e.target.checked;save()};
+$('find').oninput=people;
+for(const [b,v] of [['all',true],['none',false]])$(b).onclick=()=>{const old=S.people.map(p=>p.on);S.people.forEach(p=>p.on=v);toast(v?'Todos marcados':'Todos desmarcados',()=>S.people.forEach((p,i)=>p.on=old[i]));render()};
+$('addBtn').onclick=()=>{
+  const have=new Set(S.people.map(p=>plain(p.n)));let k=0,dup=0;
+  for(const r of $('add').value.split('\n')){const n=r.trim().replace(/\s+/g,' ').slice(0,60);if(!n)continue;if(have.has(plain(n))){dup++;continue}have.add(plain(n));S.people.push({id:'n'+Date.now()+'-'+k++,n,a:'Agregado',on:true})}
+  if(!k&&!dup)return;S.draft='';$('add').value='';render();toast((k===1?'1 persona agregada':k+' personas agregadas')+(dup?`; ${dup} ya en la lista`:''));
+};
+$('reset').onclick=()=>{const old=S.wins;S.wins=[];toast('Ganadores borrados',()=>S.wins=old);render()};
+$('restore').onclick=()=>{const old=S.people;S.people=base();toast('Lista original restaurada',()=>S.people=old);render()};
+$('copy').onclick=async()=>{const t=(S.title||'Gran sorteo')+'\n'+S.wins.map((w,i)=>`${i+1}. ${w.n}${w.prize?' - '+w.prize:''}`).join('\n');try{await navigator.clipboard.writeText(t);toast('Lista copiada')}catch{toast('No se pudo copiar en este navegador')}};
+
+const ro=new ResizeObserver(()=>paint());ro.observe(cv);
+document.fonts?.ready.then(paint);document.fonts?.load('800 16px "Nunito Sans"').then(paint,()=>{});
+render();
+}
+</script>
+</body>
+</html>
